@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudentTrack Attendance and Results</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="locked">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">ST</div>
+      <div>
+        <h1>StudentTrack</h1>
+        <span>Attendance and Results</span>
+      </div>
+    </div>
+
+    <div class="db-status">
+      <span class="db-dot" id="dbDot"></span>
+      <span id="dbStatusText">Checking database</span>
+    </div>
+
+    <div class="login-box">
+      <strong>Account Login</strong>
+      <select id="loginRole">
+        <option value="admin">Admin</option>
+        <option value="teacher">Subject Teacher</option>
+        <option value="classTeacher">Class Teacher</option>
+        <option value="student">Student</option>
+      </select>
+      <input type="text" id="loginEmail" placeholder="admin or teacher email" />
+      <input type="password" id="loginPassword" placeholder="Password" />
+      <button class="btn primary small" id="loginBtn">Login</button>
+      <button class="btn secondary small hidden" id="logoutBtn">Logout</button>
+      <span id="loginState">Not logged in</span>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard">Dashboard</button>
+      <button class="nav-item" data-view="mark">Mark Attendance</button>
+      <button class="nav-item" data-view="results-entry">Results</button>
+      <button class="nav-item" data-view="records">Records</button>
+      <button class="nav-item" data-view="students">Students</button>
+      <button class="nav-item" data-view="class-data">Student Data</button>
+      <button class="nav-item" data-view="teacher-work">Assignments and Projects</button>
+      <button class="nav-item" data-view="student-home">My Dashboard</button>
+      <button class="nav-item" data-view="student-profile">My Profile</button>
+      <button class="nav-item" data-view="student-attendance">My Attendance</button>
+      <button class="nav-item" data-view="student-academics">My Academics</button>
+      <button class="nav-item" data-view="student-assignments">My Assignments</button>
+      <button class="nav-item" data-view="student-projects">My Projects</button>
+      <button class="nav-item" data-view="reports">Reports</button>
+      <button class="nav-item" data-view="setup">Academic Setup</button>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Class and section management</p>
+        <h2 id="pageTitle">Dashboard</h2>
+      </div>
+      <div class="topbar-actions">
+        <span class="date-pill" id="topDate"></span>
+      </div>
+    </header>
+
+    <section class="content">
+      <section class="view active" id="view-dashboard">
+        <div class="toolbar">
+          <div>
+            <p class="section-kicker">Overview</p>
+            <h3>Attendance command center</h3>
+          </div>
+          <div class="toolbar-controls">
+            <select id="dashboardClass"></select>
+            <select id="dashboardSection"></select>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="metric-card">
+            <span>Total Students</span>
+            <strong id="statStudents">0</strong>
+          </div>
+          <div class="metric-card green">
+            <span>Present Today</span>
+            <strong id="statPresent">0</strong>
+          </div>
+          <div class="metric-card red">
+            <span>Absent Today</span>
+            <strong id="statAbsent">0</strong>
+          </div>
+          <div class="metric-card amber">
+            <span>Late Today</span>
+            <strong id="statLate">0</strong>
+          </div>
+        </div>
+
+        <div class="panel hidden" id="adminSubjectManagementPanel">
+          <div class="panel-header">
+            <h3>Manage Class Subjects</h3>
+            <button class="btn primary small" id="saveDashboardSubjectsBtn">Save Subjects</button>
+          </div>
+          <div class="form-row compact">
+            <label>
+              Class
+              <select id="dashboardSubjectManagerClass"></select>
+            </label>
+          </div>
+          <p class="muted">Add or remove subjects for the selected class. Removing a subject also removes its teacher assignments and resets timetable slots that use it.</p>
+          <div id="dashboardSubjectChips" class="chip-list"></div>
+          <div class="add-row">
+            <input type="text" id="dashboardNewSubjectInput" placeholder="Add a subject to this class" />
+            <button class="btn secondary" id="addDashboardSubjectBtn">Add Subject</button>
+          </div>
+        </div>
+
+        <div class="panel hidden" id="adminClassTeacherPanel">
+          <div class="panel-header">
+            <h3>Class Teacher Assignment</h3>
+            <button class="btn primary small" id="saveDashboardClassTeacherBtn">Save Class Teacher</button>
+          </div>
+          <div class="form-row compact">
+            <label>
+              Class
+              <select id="dashboardClassTeacherClass"></select>
+            </label>
+            <label>
+              Section
+              <select id="dashboardClassTeacherSection"></select>
+            </label>
+            <label class="grow">
+              Class Teacher
+              <select id="dashboardClassTeacherSelect"></select>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel hidden" id="adminTeacherRegisterPanel">
+          <div class="panel-header">
+            <h3>Subject Teacher Register</h3>
+            <button class="btn primary small" id="registerDashboardTeacherBtn">Register Teacher</button>
+          </div>
+          <div class="form-grid">
+            <input type="hidden" id="dashboardTeacherId" />
+            <label>Name<input type="text" id="dashboardTeacherName" placeholder="Teacher name" /></label>
+            <label>Email<input type="email" id="dashboardTeacherEmail" placeholder="teacher@school.com" /></label>
+            <label>Phone<input type="text" id="dashboardTeacherPhone" placeholder="Optional" /></label>
+            <label>Teacher Class<select id="dashboardTeacherAssignedClass"></select></label>
+            <label>Main Subject<select id="dashboardTeacherPrimarySubject"></select></label>
+            <label>Login Password<input type="text" id="dashboardTeacherLoginPassword" placeholder="Generate or type password" /></label>
+            <label>Subject Password<input type="text" id="dashboardTeacherAttendancePassword" placeholder="Generate subject password" /></label>
+          </div>
+          <p class="muted">A maximum of 3 teacher accounts can be registered for the same class and subject.</p>
+          <div class="button-group">
+            <button class="btn secondary small" id="generateDashboardLoginBtn">Generate Login Password</button>
+            <button class="btn secondary small" id="generateDashboardSubjectPasswordBtn">Generate Subject Password</button>
+            <button class="btn secondary small" id="clearDashboardTeacherBtn">Clear</button>
+          </div>
+          <div id="dashboardTeacherCredentials" class="inline-summary"></div>
+        </div>
+
+        <div class="panel hidden" id="adminTeachersListPanel">
+          <div class="panel-header">
+            <h3>All Teachers</h3>
+            <span class="soft-label">Edit details and class restriction</span>
+          </div>
+          <div class="form-row compact">
+            <label>
+              Filter by class
+              <select id="dashboardTeachersClassFilter"></select>
+            </label>
+          </div>
+          <div id="dashboardTeachersList" class="teacher-list"></div>
+        </div>
+
+        <div class="panel hidden" id="adminSubjectAssignmentPanel">
+          <div class="panel-header">
+            <h3>Subject Teacher Assignment</h3>
+            <button class="btn primary small" id="saveDashboardSubjectAssignmentsBtn">Save Subject Teachers</button>
+          </div>
+          <div class="form-row compact">
+            <label>
+              Class
+              <select id="dashboardSubjectAssignClass"></select>
+            </label>
+            <label>
+              Section
+              <select id="dashboardSubjectAssignSection"></select>
+            </label>
+          </div>
+          <div id="dashboardSubjectAssignments" class="assignment-grid"></div>
+        </div>
+
+        <div class="split-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Today Timetable</h3>
+              <span id="dashboardTimetableDay" class="soft-label"></span>
+            </div>
+            <div id="dashboardTimetable" class="schedule-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>7-Day Trend</h3>
+              <span class="soft-label">Present + late</span>
+            </div>
+            <div class="mini-chart" id="trendChart"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Recent Attendance Records</h3>
+            <button class="btn secondary small" data-open-view="records">View Records</button>
+          </div>
+          <div id="recentRecords"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-mark">
+        <div class="toolbar">
+          <div>
+            <p class="section-kicker">Daily entry</p>
+            <h3>Mark class-wise attendance</h3>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="form-row">
+            <label>
+              Date
+              <input type="date" id="markDate" />
+            </label>
+            <label>
+              Class
+              <select id="markClass"></select>
+            </label>
+            <label>
+              Section
+              <select id="markSection"></select>
+            </label>
+            <label>
+              Subject
+              <select id="markSubject"></select>
+            </label>
+            <label>
+              Subject Code
+              <input type="text" id="markSubjectCode" placeholder="ENGX" />
+            </label>
+            <label>
+              Teacher Password
+              <input type="password" id="markTeacherPassword" placeholder="Teacher attendance password" />
+            </label>
+            <button class="btn primary" id="loadSessionBtn">Load Students</button>
+          </div>
+
+          <div class="inline-summary" id="todayScheduleBox"></div>
+        </div>
+
+        <div class="panel hidden" id="markingPanel">
+          <div class="panel-header">
+            <div>
+              <h3 id="markSessionTitle">Attendance Session</h3>
+              <p class="muted" id="markSessionMeta"></p>
+            </div>
+            <div class="button-group">
+              <button class="btn success small" data-mark-all="present">All Present</button>
+              <button class="btn danger small" data-mark-all="absent">All Absent</button>
+              <button class="btn secondary small" data-mark-all="late">All Late</button>
+            </div>
+          </div>
+          <div id="markList" class="attendance-list"></div>
+          <div class="panel-footer">
+            <button class="btn primary" id="saveAttendanceBtn">Save Attendance</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-records">
+        <div class="toolbar">
+          <div>
+            <p class="section-kicker">History</p>
+            <h3>Attendance records</h3>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="form-row compact">
+            <label>
+              Date
+              <input type="date" id="filterDate" />
+            </label>
+            <label>
+              Class
+              <select id="filterClass"></select>
+            </label>
+            <label>
+              Section
+              <select id="filterSection"></select>
+            </label>
+            <label>
+              Subject
+              <select id="filterSubject"></select>
+            </label>
+            <label>
+              Status
+              <select id="filterStatus">
+                <option value="">All Status</option>
+                <option value="present">Present</option>
+                <option value="absent">Absent</option>
+                <option value="late">Late</option>
+              </select>
+            </label>
+            <button class="btn primary small" id="loadRecordsBtn">Filter</button>
+          </div>
+          <div id="recordsTable"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-results-entry">
+        <div class="toolbar">
+          <div>
+            <p class="section-kicker">Subject teacher workspace</p>
+            <h3>Results management</h3>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="form-row compact">
+            <label>Class<select id="resultClass"></select></label>
+            <label>Section<select id="resultSection"></select></label>
+            <label>Subject<select id="resultSubject"></select></label>
+          </div>
+          <div class="result-groups">
+            <section class="result-group">
+              <h3>IA</h3>
+              <div class="button-group">
+                <button class="btn secondary" data-assessment="IA-1">IA-1</button>
+                <button class="btn secondary" data-assessment="IA-2">IA-2</button>
+                <button class="btn secondary" data-assessment="IA-3">IA-3</button>
+                <button class="btn secondary" data-assessment="IA-4">IA-4</button>
+              </div>
+            </section>
+            <section class="result-group">
+              <h3>Preparatory</h3>
+              <div class="button-group">
+                <button class="btn secondary" data-assessment="Preparatory">Preparatory</button>
+              </div>
+            </section>
+            <section class="result-group">
+              <h3>Exam</h3>
+              <div class="button-group">
+                <button class="btn secondary" data-assessment="Mid-Semester Exam">Mid-Semester Exam</button>
+                <button class="btn secondary" data-assessment="Final Exam">Final Exam</button>
+              </div>
+            </section>
+            <section class="result-group">
+              <h3>Coursework</h3>
+              <div class="button-group">
+                <button class="btn secondary" data-assessment="Laboratory">Laboratory</button>
+              </div>
+            </section>
+          </div>
+        </div>
+        <div class="panel hidden" id="resultEditorPanel">
+          <div class="panel-header result-editor-header">
+            <div>
+              <h3 id="resultAssessmentTitle">Select an assessment</h3>
+              <p class="muted" id="resultAssessmentMeta"></p>
+            </div>
+            <label class="max-marks-field">Maximum marks<input type="number" id="resultMaxMarks" min="1" value="100" /></label>
+          </div>
+          <div id="resultMarksList"></div>
+          <div class="panel-footer">
+            <button class="btn secondary" id="saveResultDraftBtn">Save</button>
+            <button class="btn primary" id="finalizeResultsBtn">Finalise</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-students">
+        <div class="toolbar">
+          <div>
+            <p class="section-kicker">Roster</p>
+            <h3>Student management</h3>
+          </div>
+          <button class="btn primary" id="addStudentBtn">Add Student</button>
+        </div>
+
+        <div class="panel">
+          <div class="form-row compact">
+            <label>
+              Class
+              <select id="studentClassFilter"></select>
+            </label>
+            <label>
+              Section
+              <select id="studentSectionFilter"></select>
+            </label>
+            <label class="grow">
+              Search
+              <input type="search" id="studentSearch" placeholder="Search by name or student ID" />
+            </label>
+          </div>
+          <div id="studentsTable"></div>
+        </div>
+        <div id="studentLoginCredentials" class="inline-summary credential-summary"></div>
+      </section>
+
+      <section class="view" id="view-reports">
+        <div class="toolbar">
+          <div>
+            <p class="section-kicker">Performance</p>
+            <h3>Student attendance report</h3>
+          </div>
+          <div class="toolbar-controls">
+            <select id="reportClass"></select>
+            <select id="reportSection"></select>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div id="reportsList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Class Teacher Read-Only View</h3>
+            <button class="btn primary small" id="loadClassTeacherViewBtn">Load Details</button>
+          </div>
+          <div class="form-row compact">
+            <label>Class<select id="classTeacherClass"></select></label>
+            <label>Section<select id="classTeacherSection"></select></label>
+            <label>Date<input type="date" id="classTeacherDate" /></label>
+            <label>Password<input type="password" id="classTeacherPassword" placeholder="Class teacher password" /></label>
+          </div>
+          <div class="form-row compact">
+            <label class="grow">Student<select id="classTeacherDownloadStudent"></select></label>
+            <button class="btn secondary small" id="downloadClassTeacherStudentBtn">Download Student Record</button>
+          </div>
+          <div id="classTeacherRecords"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-class-data">
+        <div class="toolbar">
+          <div>
+            <p class="section-kicker">Class teacher workspace</p>
+            <h3>Student Data</h3>
+          </div>
+          <div class="toolbar-controls">
+            <select id="profileClass"></select>
+            <select id="profileSection"></select>
+            <button class="btn primary" id="loadStudentDataBtn">Load Students</button>
+          </div>
+        </div>
+        <p class="muted">Select a student card to see their personal details, attendance score, and finalised marks.</p>
+        <div id="studentCards" class="student-card-grid"></div>
+      </section>
+
+      <section class="view" id="view-teacher-work">
+        <div class="toolbar"><div><p class="section-kicker">Subject teacher workspace</p><h3>Assignments and Projects</h3></div><button class="btn secondary" id="refreshTeacherWorkBtn">Refresh Submissions</button></div>
+        <div class="panel">
+          <div class="form-grid">
+            <label>Work Type<select id="workKind"><option value="assignment">Assignment</option><option value="project">Project</option></select></label>
+            <label>Class<select id="workClass"></select></label>
+            <label>Section<select id="workSection"></select></label>
+            <label>Subject<select id="workSubject"></select></label>
+            <label>Title<input type="text" id="workTitle" maxlength="140" /></label>
+            <label>Deadline<input type="datetime-local" id="workDeadline" /></label>
+            <label>Maximum Marks<input type="number" id="workMaxMarks" min="1" value="100" /></label>
+            <label>Question / Brief File<input type="file" id="workQuestionFile" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp,.zip" /></label>
+            <label class="full">Instructions<textarea id="workDescription" rows="3"></textarea></label>
+            <label class="full hidden" id="workMilestonesLabel">Project Milestones (one per line)<textarea id="workMilestones" rows="3" placeholder="Research proposal&#10;First draft&#10;Final documentation"></textarea></label>
+          </div>
+          <div class="panel-footer"><button class="btn primary" id="publishWorkBtn">Publish to Class and Section</button></div>
+        </div>
+        <div id="teacherAssignmentsList"></div>
+      </section>
+
+      <section class="view" id="view-student-home">
+        <div class="toolbar"><div><p class="section-kicker">Student portal</p><h3 id="studentWelcome">Welcome</h3></div></div>
+        <div class="student-home-profile panel" id="studentHomeProfile"></div>
+        <div class="stats-grid">
+          <div class="metric-card"><span>Attendance</span><strong id="studentOverallAttendance">0%</strong></div>
+          <div class="metric-card red"><span>Subjects Below 75%</span><strong id="studentLowCount">0</strong></div>
+          <div class="metric-card amber"><span>Pending Work</span><strong id="studentPendingCount">0</strong></div>
+          <div class="metric-card"><span>Finalised Assessments</span><strong id="studentResultCount">0</strong></div>
+        </div>
+        <div class="panel"><div class="panel-header"><h3>Notifications</h3><button class="btn secondary small" data-open-view="student-attendance">View attendance</button></div><div id="studentHomeNotifications"></div></div>
+      </section>
+
+      <section class="view" id="view-student-profile">
+        <div class="toolbar"><div><p class="section-kicker">Student account</p><h3>My Profile</h3></div></div>
+        <div class="panel"><div id="studentProfileIdentity" class="student-home-profile"></div></div>
+        <div class="panel">
+          <h3>Contact and Personal Details</h3>
+          <p class="muted">Admin manages your Student ID, name, class, section, age, and blood group. You can update your contact details, parent contacts, photo, skills, and certifications below.</p>
+          <div class="form-grid student-profile-form">
+            <label>Phone<input id="portalPhone" type="tel" /></label>
+            <label>Photo URL<input id="portalPhotoUrl" type="url" placeholder="https://..." /></label>
+            <label>Father Name<input id="portalFatherName" type="text" /></label>
+            <label>Mother Name<input id="portalMotherName" type="text" /></label>
+            <label>Parent 1 Phone<input id="portalParent1Phone" type="tel" /></label>
+            <label>Parent 2 Phone (optional)<input id="portalParent2Phone" type="tel" /></label>
+            <label class="full">Skills (one per line)<textarea id="portalSkills" rows="3"></textarea></label>
+            <label class="full">Certifications (one per line)<textarea id="portalCertifications" rows="3"></textarea></label>
+          </div>
+          <div class="panel-footer"><button class="btn primary" id="saveStudentProfileBtn">Save Profile</button></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-student-attendance">
+        <div class="toolbar"><div><p class="section-kicker">Attendance</p><h3>My Attendance</h3></div></div>
+        <div id="studentLowAttendance" class="notification-list"></div>
+        <div class="panel"><h3>Subject-wise Attendance</h3><div id="studentSubjectAttendance"></div></div>
+        <div class="panel"><h3>Monthly Attendance</h3><div id="studentMonthlyAttendance"></div></div>
+        <div class="panel"><h3>Recent Daily Records</h3><div id="studentAttendanceRecords"></div></div>
+      </section>
+
+      <section class="view" id="view-student-academics">
+        <div class="toolbar"><div><p class="section-kicker">Academic performance</p><h3>My Academics</h3></div></div>
+        <div class="panel"><h3>Subject Performance</h3><div id="studentPerformance"></div></div>
+        <div class="panel"><h3>Assignment and Lab Marks</h3><div id="studentCourseworkMarks"></div></div>
+        <div class="panel"><h3>Previous Academic Records</h3><div id="studentResultHistory"></div></div>
+      </section>
+
+      <section class="view" id="view-student-assignments">
+        <div class="toolbar"><div><p class="section-kicker">Class work</p><h3>My Assignments</h3></div></div>
+        <div id="studentAssignmentsList"></div>
+      </section>
+
+      <section class="view" id="view-student-projects">
+        <div class="toolbar"><div><p class="section-kicker">Progress tracking</p><h3>My Projects</h3></div></div>
+        <div id="studentProjectsList"></div>
+      </section>
+
+      <section class="view" id="view-setup">
+        <div class="toolbar">
+          <div>
+            <p class="section-kicker">Academic setup</p>
+            <h3>Subjects and timetable</h3>
+          </div>
+          <div class="toolbar-controls">
+            <select id="setupClass"></select>
+            <select id="setupTeacherSectionFilter"></select>
+          </div>
+        </div>
+
+        <div class="split-grid setup-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Class Subjects</h3>
+              <button class="btn primary small" id="saveSubjectsBtn">Save Subjects</button>
+            </div>
+            <p class="muted">These subjects will be shown while marking attendance for the selected class.</p>
+            <div id="subjectChips" class="chip-list"></div>
+            <div class="add-row">
+              <input type="text" id="newSubjectInput" placeholder="Add subject" />
+              <button class="btn secondary" id="addSubjectBtn">Add</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Timetable Actions</h3>
+              <button class="btn secondary small" id="defaultTimetableBtn">Apply Default</button>
+            </div>
+            <p class="muted">Use the timetable to show today's scheduled subjects for every class.</p>
+            <button class="btn primary full" id="saveTimetableBtn">Save Timetable</button>
+          </div>
+        </div>
+
+        <div class="split-grid setup-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Sections and Limits</h3>
+              <button class="btn primary small" id="saveSectionsBtn">Save Sections</button>
+            </div>
+            <p class="muted">Create multiple sections, set student limits, and assign class teachers.</p>
+            <div id="sectionEditor" class="editor-list"></div>
+            <button class="btn secondary small" id="addSectionBtn">Add Section</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Teacher Accounts</h3>
+              <button class="btn primary small" id="saveTeacherBtn">Save Teacher</button>
+            </div>
+            <div class="form-grid">
+              <input type="hidden" id="teacherId" />
+              <label>Name<input type="text" id="teacherName" placeholder="Teacher name" /></label>
+              <label>Email<input type="email" id="teacherEmail" placeholder="teacher@school.com" /></label>
+              <label>Phone<input type="text" id="teacherPhone" placeholder="Optional" /></label>
+              <label>Teacher Class<select id="teacherAssignedClass"></select></label>
+              <label>Main Subject<select id="teacherPrimarySubject"></select></label>
+              <label>Login Password<input type="text" id="teacherLoginPassword" placeholder="Auto generated" /></label>
+              <label>Attendance Password<input type="text" id="teacherAttendancePassword" placeholder="Auto generated" /></label>
+            </div>
+            <p class="muted">A maximum of 3 teacher accounts can be registered for the same class and subject.</p>
+            <div id="teachersList" class="teacher-list"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Subject Teacher Assignments</h3>
+            <button class="btn primary small" id="saveAssignmentsBtn">Save Assignments</button>
+          </div>
+          <p class="muted">Assign teachers to each section and subject. Subject codes and teacher passwords are shown here and used for attendance verification.</p>
+          <div id="assignmentEditor" class="assignment-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Weekly Timetable</h3>
+            <span class="soft-label">Monday to Saturday</span>
+          </div>
+          <div id="timetableEditor" class="timetable-editor"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div class="modal-overlay" id="studentModal" aria-hidden="true">
+    <div class="modal student-edit-modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add Student</h3>
+        <button class="icon-btn" id="closeStudentModalBtn" aria-label="Close">x</button>
+      </div>
+      <div class="form-grid">
+        <label>
+          Student ID
+          <input type="text" id="inputStudentId" placeholder="STU001" />
+        </label>
+        <label>
+          Roll Number
+          <input type="number" id="inputRollNumber" min="1" placeholder="1" />
+        </label>
+        <label>
+          Full Name
+          <input type="text" id="inputName" placeholder="Student name" />
+        </label>
+        <label>
+          Email
+          <input type="email" id="inputEmail" placeholder="student@email.com" />
+        </label>
+        <label>
+          <span id="studentPasswordLabel">Student Login Password</span>
+          <input type="password" id="inputLoginPassword" autocomplete="new-password" placeholder="Leave blank to generate a temporary password" />
+          <small class="muted" id="studentPasswordHelp">Leave blank to generate one. The password will be shown after saving.</small>
+        </label>
+        <label>
+          Student Phone
+          <input type="tel" id="inputStudentPhone" placeholder="Optional contact number" />
+        </label>
+        <label>
+          Father Name
+          <input type="text" id="inputFatherName" placeholder="Father name" />
+        </label>
+        <label>
+          Mother Name
+          <input type="text" id="inputMotherName" placeholder="Mother name" />
+        </label>
+        <label>
+          Parent 1 Phone <span class="required-mark">Required</span>
+          <input type="tel" id="inputParent1Phone" placeholder="Primary contact number" />
+        </label>
+        <label>
+          Parent 2 Phone
+          <input type="tel" id="inputParent2Phone" placeholder="Optional" />
+        </label>
+        <label>
+          Age
+          <input type="number" id="inputAge" min="1" max="120" placeholder="Age in years" />
+        </label>
+        <label>
+          Blood Group
+          <select id="inputBloodGroup">
+            <option value="">Select blood group</option>
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </label>
+        <label class="full">
+          Student Photo URL
+          <input type="url" id="inputPhotoUrl" placeholder="https://..." />
+        </label>
+        <label class="full">Skills (one per line)<textarea id="inputSkills" rows="2"></textarea></label>
+        <label class="full">Certifications (one per line)<textarea id="inputCertifications" rows="2"></textarea></label>
+        <label class="full account-toggle"><input type="checkbox" id="inputStudentActive" checked /> Student login is active</label>
+        <label class="full">
+          Class
+          <select id="inputClass"></select>
+        </label>
+        <label class="full">
+          Section
+          <select id="inputSection"></select>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn secondary" id="cancelStudentBtn">Cancel</button>
+        <button class="btn primary" id="saveStudentBtn">Save Student</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="studentDetailModal" aria-hidden="true">
+    <div class="modal student-detail-modal">
+      <div class="modal-header">
+        <h3 id="studentDetailTitle">Student Profile</h3>
+        <button class="icon-btn" id="closeStudentDetailBtn" aria-label="Close">x</button>
+      </div>
+      <div id="studentDetailContent"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
